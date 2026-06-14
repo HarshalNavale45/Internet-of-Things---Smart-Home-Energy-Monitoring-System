@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Energy Monitoring System</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Wokwi Elements CDN -->
+    <script src="https://unpkg.com/@wokwi/elements@1.4.5/dist/wokwi-elements.bundle.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <i class="fa-solid fa-bolt logo-icon"></i>
+                <h2>VoltSphere</h2>
+            </div>
+            <nav class="nav-links">
+                <a href="#" class="nav-item active"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                <a href="#hardware-simulation" class="nav-item"><i class="fa-solid fa-microchip"></i> Circuit Preview</a>
+                <a href="#simulation" class="nav-item"><i class="fa-solid fa-sliders"></i> Simulator</a>
+                <a href="#logs" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Logs & Reports</a>
+            </nav>
+            <div class="sidebar-footer">
+                <p class="status-badge"><span class="pulse-dot green"></span> Live telemetry</p>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-bar">
+                <div class="header-title">
+                    <h1>Energy Dashboard</h1>
+                    <p>IoT-Enabled Smart Home Monitoring System</p>
+                </div>
+                
+                <div style="display: flex; gap: 1.5rem; align-items: center;">
+                    <button id="btn-scroll-sim" class="btn btn-primary"><i class="fa-solid fa-microchip"></i> Live Circuit Preview</button>
+                    <div class="system-status">
+                        <div class="status-card">
+                            <span class="status-label">Safety Relay</span>
+                            <span id="relay-indicator" class="status-value active-state">
+                                <i class="fa-solid fa-circle-check"></i> CLOSED (ON)
+                            </span>
+                        </div>
+                        <div class="status-card">
+                            <span class="status-label">Grid Load</span>
+                            <span id="load-state" class="status-value normal-load">NORMAL</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Warning Banner (Dynamic) -->
+            <div id="overload-banner" class="overload-banner hidden">
+                <div class="banner-content">
+                    <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+                    <div>
+                        <h3>CRITICAL OVERLOAD TRIP DETECTED</h3>
+                        <p>Total power demand exceeded limit. The safety relay has disconnected current flow.</p>
+                    </div>
+                </div>
+                <button id="btn-reset-relay" class="btn btn-warning"><i class="fa-solid fa-rotate-left"></i> Reset Relay</button>
+            </div>
+
+            <!-- KPI Counters Grid -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Voltage</span>
+                        <i class="fa-solid fa-plug text-blue"></i>
+                    </div>
+                    <div class="kpi-value"><span id="metric-voltage">0.0</span> <span class="unit">V</span></div>
+                    <p class="kpi-subtext">Mains Input Frequency: 50 Hz</p>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Current</span>
+                        <i class="fa-solid fa-wave-square text-cyan"></i>
+                    </div>
+                    <div class="kpi-value"><span id="metric-current">0.00</span> <span class="unit">A</span></div>
+                    <p class="kpi-subtext">ACS712 Sensor Telemetry</p>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Real Power</span>
+                        <i class="fa-solid fa-gauge-high text-purple"></i>
+                    </div>
+                    <div class="kpi-value"><span id="metric-power">0.0</span> <span class="unit">W</span></div>
+                    <p class="kpi-subtext" id="metric-pf-subtext">Power Factor: 1.00</p>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Energy Consumption</span>
+                        <i class="fa-solid fa-leaf text-green"></i>
+                    </div>
+                    <div class="kpi-value"><span id="metric-energy">0.0000</span> <span class="unit">kWh</span></div>
+                    <p class="kpi-subtext">Accumulated Usage</p>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Estimated Bill</span>
+                        <i class="fa-solid fa-wallet text-amber"></i>
+                    </div>
+                    <div class="kpi-value"><span class="unit">$</span><span id="metric-cost">0.00</span></div>
+                    <p class="kpi-subtext">Tariff Rate: $0.15/kWh</p>
+                </div>
+            </section>
+
+            <!-- Main Charts & Controls Layout -->
+            <div class="dashboard-layout">
+                <!-- Live Chart Panel -->
+                <section class="panel chart-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-chart-area"></i> Power Consumption Trend (W)</h3>
+                        <div class="chart-legend">
+                            <span class="legend-color"></span> Real-time active power
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="powerChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Simulator Control Center -->
+                <section id="simulation" class="panel simulator-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-sliders"></i> Virtual Appliance Simulator</h3>
+                        <p class="panel-desc">Simulate different household loads to test the cloud calculations and alert relays.</p>
+                    </div>
+                    
+                    <div class="appliances-grid">
+                        <div class="appliance-item" data-appliance="Refrigerator">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-snowflake app-icon"></i>
+                                <div>
+                                    <h4>Refrigerator</h4>
+                                    <p class="load-badge">180W (Inductive)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-refrigerator" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="appliance-item" data-appliance="Air Conditioner">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-wind app-icon"></i>
+                                <div>
+                                    <h4>Air Conditioner</h4>
+                                    <p class="load-badge">1600W (High inductive)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-ac">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="appliance-item" data-appliance="Microwave">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-utensils app-icon"></i>
+                                <div>
+                                    <h4>Microwave Oven</h4>
+                                    <p class="load-badge">1200W (Resistive-ish)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-microwave">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="appliance-item" data-appliance="Smart Lights">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-lightbulb app-icon"></i>
+                                <div>
+                                    <h4>Smart LED Lights</h4>
+                                    <p class="load-badge">80W (Resistive)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-lights" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="appliance-item" data-appliance="OLED TV">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-tv app-icon"></i>
+                                <div>
+                                    <h4>OLED TV</h4>
+                                    <p class="load-badge">150W (Low resistive)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-tv">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="appliance-item" data-appliance="EV Charger">
+                            <div class="appliance-info">
+                                <i class="fa-solid fa-car-battery app-icon"></i>
+                                <div>
+                                    <h4>EV Home Charger</h4>
+                                    <p class="load-badge caution-badge">3300W (Heavy Load)</p>
+                                </div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-ev">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sliders-section">
+                        <div class="slider-group">
+                            <div class="slider-label-row">
+                                <span>Base AC Grid Voltage (V)</span>
+                                <span id="val-base-voltage">220 V</span>
+                            </div>
+                            <input type="range" id="slider-base-voltage" min="180" max="250" value="220" class="range-slider">
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-label-row">
+                                <span>Overload Protection Cutoff (W)</span>
+                                <span id="val-threshold">2500 W</span>
+                            </div>
+                            <input type="range" id="slider-threshold" min="500" max="5000" step="100" value="2500" class="range-slider">
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Live ESP32 Hardware Simulation Section -->
+            <section id="hardware-simulation" class="panel simulation-panel" style="margin-bottom: 2.5rem;">
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                    <div>
+                        <h3><i class="fa-solid fa-microchip"></i> Live ESP32 Hardware Simulation</h3>
+                        <p class="panel-desc">Visual circuit preview modeled using wokwi-elements. Turn knobs or slide parameters to simulate physical ADC current & voltage signals.</p>
+                    </div>
+                    <button id="btn-toggle-sim" class="play-btn-circle" title="Start Simulation"><i class="fa-solid fa-play"></i></button>
+                </div>
+                
+                <div class="simulation-workspace">
+                    <!-- Simulation Controller Sliders Side-Panel -->
+                    <div class="sim-controls-panel">
+                        <div class="sim-header-title"><i class="fa-solid fa-sliders"></i> Sensor Controls</div>
+                        
+                        <div class="slider-group">
+                            <div class="slider-label-row">
+                                <span>AC Mains Voltage (V)</span>
+                                <strong id="lbl-sim-volt">220 V</strong>
+                            </div>
+                            <input type="range" id="sim-slider-volt" min="150" max="280" value="220" class="range-slider">
+                            <span style="font-size: 10px; color: var(--text-muted);">Simulated ZMPT101B AC input</span>
+                        </div>
+                        
+                        <div class="slider-group">
+                            <div class="slider-label-row">
+                                <span>Load Current (A)</span>
+                                <strong id="lbl-sim-curr">5.0 A</strong>
+                            </div>
+                            <input type="range" id="sim-slider-curr" min="0" max="20" step="0.1" value="5.0" class="range-slider">
+                            <span style="font-size: 10px; color: var(--text-muted);">Simulated ACS712 current input</span>
+                        </div>
+                        
+                        <div class="sim-instructions">
+                            <p><strong>Simulation Logic:</strong></p>
+                            <ul>
+                                <li>Computes active power: $P = V \times I$</li>
+                                <li>Trips safety relay if power exceeds limit</li>
+                                <li>Generates audio tone beep on overload</li>
+                                <li>Flashes warning indicators</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Schematic Area -->
+                    <div class="circuit-canvas-container">
+                        <svg id="sim-wires-canvas" class="svg-wires-overlay"></svg>
+                        <div id="sim-canvas" class="wokwi-canvas"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Historical Data Logs Table Section -->
+            <section id="logs" class="panel logs-panel">
+                <div class="panel-header logs-header-row">
+                    <div>
+                        <h3><i class="fa-solid fa-file-invoice"></i> System Telemetry Logs & PDF Generator</h3>
+                        <p class="panel-desc">Historical data points recorded in CSV at 5-second polling intervals.</p>
+                    </div>
+                    <a href="/api/report" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Generate PDF Billing Invoice</a>
+                </div>
+                
+                <div class="table-container">
+                    <table class="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Voltage (V)</th>
+                                <th>Current (A)</th>
+                                <th>Active Power (W)</th>
+                                <th>Energy (kWh)</th>
+                                <th>Cost ($)</th>
+                                <th>Relay Status</th>
+                                <th>Alert</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody">
+                            <tr>
+                                <td colspan="8" class="loading-cell">
+                                    <div class="spinner"></div> Loading telemetry log data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
